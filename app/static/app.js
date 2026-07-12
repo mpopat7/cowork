@@ -9,6 +9,8 @@ const actionJson = document.getElementById("action-json");
 const approveBtn = document.getElementById("approve-btn");
 const rejectBtn = document.getElementById("reject-btn");
 const correctionInput = document.getElementById("correction-input");
+const stuckWarning = document.getElementById("stuck-warning");
+const errorMsg = document.getElementById("error-msg");
 
 async function post(path, body) {
   const res = await fetch(path, {
@@ -44,6 +46,9 @@ function render(state) {
   rejectBtn.disabled = busy;
   stopBtn.disabled = busy;
   status.textContent = `state: ${state.state} | goal: ${state.goal ?? ""}`;
+  stuckWarning.hidden = !state.stuck;
+  errorMsg.hidden = !state.error;
+  if (state.error) errorMsg.textContent = "⚠ " + state.error;
 }
 
 startBtn.addEventListener("click", async () => {
