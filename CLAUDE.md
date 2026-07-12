@@ -33,11 +33,15 @@ Install/update dependencies:
 ## Architecture
 
 - `app/capture.py` — grabs the primary monitor via `mss`, saves a PNG to `screenshots/`, returns the path + base64 + resolution. Does not decide anything.
-- `app/model.py` — sends the screenshot + goal + recent history to the local Ollama vision model, parses its response into one action dict. Does not execute or log.
-- `app/executor.py` — runs a single action (`click`/`double_click`/`type`/`key`/`scroll`/`done`) via `xdotool`. Trusts the action dict is well-formed; does not validate coordinates against screen bounds.
+- `app/windows.py` — window awareness via `xdotool`: `list_windows()` / `active_window()` (fed to the model as text grounding), `focus()` and `focus_browser()`. Uses `windowraise`+`windowactivate` **without `--sync`** — `--sync` hangs under mutter/GNOME.
+- `app/model.py` — sends the screenshot + goal + recent history + the open-window list to the local Ollama vision model, parses its response into one action dict. `is_looping()` flags short cycles (e.g. type→enter→type→enter). Does not execute or log.
+- `app/executor.py` — runs one action via `xdotool`. Actions: `open_url` (the reliable high-level one — focuses a browser, Ctrl+T, Ctrl+L, types, Enter, all deterministic), `focus_window`, `click`, `double_click`, `type`, `key`, `scroll`, `done`. `_normalize_key` maps model key names (`enter`→`Return`, etc.) to xdotool keysyms so presses aren't silently dropped.
 - `app/logger.py` — appends one JSONL line per step (goal, screenshot path, action, approved, correction) to `logs/examples.jsonl`. This is the training-data feed for the future LoRA fine-tuning step — never deletes or rewrites past entries.
-- `app/main.py` — FastAPI app holding one in-memory `SESSION` (single task, no persistence across restarts). Orchestrates capture → model → confirm gate → execute/log → repeat. `/api/start`, `/api/approve`, `/api/reject`, `/api/stop`.
-- `app/static/` — single-page UI: goal input, screenshot with a marker on the proposed click point, Approve/Reject/Stop, and a correction box for rejected actions.
+- `app/main.py` — FastAPI app holding one in-memory `SESSION` (single task, no persistence across restarts). Orchestrates capture → model → confirm gate → execute/log → repeat. Guards against null/duplicate actions and surfaces executor errors instead of 500ing. `/api/start`, `/api/approve`, `/api/reject`, `/api/stop`.
+- `app/static/` — single-page UI: goal input, screenshot with a marker on the proposed click point, Approve/Reject/Stop, a correction box, plus stuck-loop and error banners.
+
+### Design note: high-level actions beat prompt-tuning for a 7B model
+The 7B VLM cannot reliably chain low-level GUI steps (focus → new tab → address bar → type → submit) — it collapses to just "type the URL" and loops. The fix is **composite deterministic actions** like `open_url`: the model only has to classify intent ("this is an open-a-website task"), which it does well; the executor does the fragile mechanics reliably. Prefer adding a high-level action over adding another prompt rule when a task class keeps failing.
 
 ## Build order (from the pinned portfolio idea)
 

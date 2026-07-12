@@ -1,4 +1,5 @@
 import subprocess
+import time
 
 from . import windows
 
@@ -28,9 +29,25 @@ def _normalize_key(key: str) -> str:
     return "+".join(out)
 
 
+def _open_url(url: str, browser_hint: str = "") -> None:
+    """Deterministically open url in a new browser tab: focus browser, Ctrl+T, Ctrl+L, type, Enter."""
+    if not url.startswith(("http://", "https://")):
+        url = "https://" + url
+    windows.focus_browser(browser_hint)
+    time.sleep(0.3)
+    subprocess.run(["xdotool", "key", "ctrl+t"], check=True)
+    time.sleep(0.4)
+    subprocess.run(["xdotool", "key", "ctrl+l"], check=True)
+    time.sleep(0.2)
+    subprocess.run(["xdotool", "type", "--", url], check=True)
+    subprocess.run(["xdotool", "key", "Return"], check=True)
+
+
 def run_action(action: dict) -> None:
     kind = action.get("action")
-    if kind == "focus_window":
+    if kind == "open_url":
+        _open_url(action["url"], action.get("browser", ""))
+    elif kind == "focus_window":
         windows.focus(action["name"])
     elif kind == "click":
         subprocess.run(["xdotool", "mousemove", str(action["x"]), str(action["y"])], check=True)
