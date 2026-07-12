@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cowork</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>Cowork</h1>
+  <div class="tabs"><div class="tab active">Task 1</div></div>
+</header>
+
+<main>
+  <section id="goal-panel">
+    <input id="goal-input" type="text" placeholder="What should the agent do?">
+    <button id="start-btn">Start</button>
+    <button id="stop-btn" disabled>Stop</button>
+  </section>
+
+  <section id="run-panel" hidden>
+    <div class="screenshot-wrap">
+      <img id="screenshot" alt="screenshot">
+      <div id="click-marker" hidden></div>
+    </div>
+    <div class="action-panel">
+      <div id="status"></div>
+      <pre id="action-json"></pre>
+      <div id="controls">
+        <button id="approve-btn">Approve</button>
+        <button id="reject-btn">Reject</button>
+      </div>
+      <textarea id="correction-input" placeholder='Optional correction, e.g. {"action":"click","x":100,"y":200}' hidden></textarea>
+    </div>
+  </section>
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
